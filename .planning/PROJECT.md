@@ -73,7 +73,7 @@ Everything about every project is in one browsable place, so the user can return
 - **Extensibility**: Single user first, but avoid choices that make later multi-user access and RBAC a rewrite
 
 - **Runtime**: Bun, compiled to a single executable — the user wants the runtime bundled; a native-compiled stack such as ASP.NET was the fallback if Bun failed
-- **Database**: PostgreSQL — the user already runs an instance on their network; the compose stack can include one for people who don't
+- **Database**: PostgreSQL 17 or newer — the user already runs 17.11 on their network, so avoid features that need 18, such as built-in `uuidv7()`; the compose stack can include one for people who don't
 - **Hosting**: Proxmox LXC is the user's target; a Docker image and compose file serve other homelabbers
 - **Mobile**: The later app is native Android in Kotlin with Jetpack Compose — it shares no code with the web UI, so the server API must be complete and documented
 
