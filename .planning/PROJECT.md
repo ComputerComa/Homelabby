@@ -29,6 +29,8 @@ Everything about every project is in one browsable place, so the user can return
 - [ ] Dependencies are enforced: a blocked project cannot be started or completed until what it depends on is done, but tasks inside it can still be completed
 - [ ] Projects become Blocked automatically from unfinished dependencies and unblock when those finish; user can also block manually with a reason (e.g. waiting on shipping)
 - [ ] User can attach a Trilium note to a project and read it rendered, read-only, inside the project
+- [ ] App keeps to its own Trilium folder with a subfolder per category, and can create those folders and a project's planning note on request
+- [ ] AI assistant can write planning notes in Trilium through this app's MCP tools
 - [ ] Returning to a project shows where it was left off, what was found, what is blocking it, and what it has cost and will cost
 - [ ] Web interface has a clean, fast feel with sidebar navigation in the spirit of Vikunja
 - [ ] MCP tools give an AI assistant full read and write access to categories, projects, tasks and purchases
@@ -39,7 +41,7 @@ Everything about every project is in one browsable place, so the user can return
 
 - Built-in budgeting or direct budget-app integration — the user's self-hosted budgeting app has its own MCP; the AI combines the two
 - Full research trail (rejected candidates, comparison history) on purchases — the user wants just the pick and the requirements at the time
-- Editing Trilium notes in the app — read-only rendering is enough; editing stays in Trilium
+- Editing Trilium notes in the web interface — read-only rendering is enough; the user edits in Trilium, and only the AI writes note content, through MCP
 - Multiple users, RBAC or similar — wanted eventually, not in the first version
 
 ## Context
@@ -61,7 +63,7 @@ Everything about every project is in one browsable place, so the user can return
 - **Deployment**: Self-hosted — it runs in the user's homelab, and other homelabbers should be able to host it too
 - **Simplicity**: Keep it simple — the user asked for a simple tracker and found the existing tool too strict
 - **Integration**: MCP is a first-class interface, not an add-on — AI assistants need full read and write access
-- **Integration**: Hermes is the primary MCP client — assumed to be Nous Research's Hermes Agent, whose docs show HTTP MCP servers with a static bearer token, so OAuth is not needed for v1
+- **Integration**: Hermes is the primary MCP client — Nous Research's Hermes Agent, whose docs show HTTP MCP servers with a static bearer token, so OAuth is not needed for v1
 - **Integration**: Trilium is the planning-document source — notes must render inside projects; only text and images are needed (no diagrams, math or included notes)
 - **Security**: The Trilium token has full access to the user's notes (no read-only option found) — user accepts storing it; if possible the app limits itself to its own Trilium folder with subfolders per group, enforced by the app rather than the token
 - **Currency**: USD only — one currency is enough
@@ -79,7 +81,8 @@ No technology stack has been chosen.
 | Full read and write over MCP, including deletes | User chose this over no-delete and suggest-only options | — Pending |
 | Enforce dependencies | User wants proper project states, not advisory markers | — Pending |
 | Blocked is both automatic and manual | Covers unfinished dependencies and outside waits like shipping | — Pending |
-| Trilium notes rendered read-only | Gives context in place while Trilium remains the editor | — Pending |
+| Trilium notes rendered read-only in the web UI | Gives context in place while Trilium remains the editor | — Pending |
+| App creates Trilium folders and notes; AI can write them over MCP | User chose this over read-only and create-only access | — Pending |
 | Blocking locks the project's own state, not its tasks | User confirmed tasks in a blocked project can still be completed | — Pending |
 | Bearer token auth for MCP | Enough for Hermes, the primary client | — Pending |
 | One user per install to start | Simplest to build and run; RBAC or similar comes later | — Pending |
