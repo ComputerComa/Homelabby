@@ -4,6 +4,25 @@
 **Researched:** 2026-12-29
 **Confidence:** HIGH on versions and compatibility (registries checked and a spike run today); MEDIUM on frontend and product-fit choices, which are judgment
 
+## Addendum 2026-12-29: Bun and PostgreSQL (supersedes Node and SQLite below)
+
+The user chose PostgreSQL and asked for Bun with a bundled runtime. Everything below about Node, `@hono/node-server`, better-sqlite3, SQLite settings, SQLite migrations and SQLite backups no longer applies. The Hono, Better Auth, MCP, Trilium and React findings still do.
+
+**Spiked today** with Bun 1.5.0, PostgreSQL 18, `pg` 8.23.1 and the other versions listed below. `bun build --compile` produced one executable, run in a plain `debian:trixie` container with no runtime installed:
+- Worked: embedded React page and SQL file, Better Auth tables and sign-up, API key creation, 401 without or with a bad token, 15 MCP tool calls writing in Kysely transactions, a 2025-06-18 `initialize`, sanitize-html.
+- Size: 156 MB (x64). Memory just after the test: about 41 MB.
+- The arm64 executable built (140 MB) but was not run.
+- Not tested: Tailwind and shadcn in the Bun build, a real LXC, Alpine/musl, long-running stability, Bun as test runner.
+
+**Notes for planning:**
+- Node's extra adapter is not needed; `Bun.serve` takes `app.fetch`.
+- Keep Kysely with hand-written SQL migrations. PostgreSQL can roll back most schema changes in a transaction. Take an advisory lock so two starts cannot migrate at once.
+- "Check blockers, then change state" is no longer serialized for free. Lock the affected rows or use serializable transactions.
+- `uuidv7()` is built in only from PostgreSQL 18. Generate IDs in the app if older versions must work.
+- Backups use `pg_dump`, which is not in the executable and must not be older than the server. An LXC backup does not include an external database.
+- A Better Auth type-check regression was reported for a Bun 1.5.0 canary (oven-sh/bun#50618). The spike built without type-checking, so check this early.
+- The Android client shares no TypeScript types. Publish an OpenAPI description of the API.
+
 ## The Stack in One Paragraph
 
 One TypeScript package, one Node process, one SQLite file, one container. **Hono** serves the JSON API, the built **React** app and the **MCP** endpoint on a single port. All three call the same domain service functions, so dependency rules cannot differ between web and AI. **Kysely** over **better-sqlite3** handles data, with hand-written SQL migrations. **Better Auth** handles the login and API tokens, and offers an upgrade path to OAuth for MCP and later multi-user access.

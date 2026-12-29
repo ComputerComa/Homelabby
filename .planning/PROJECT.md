@@ -33,7 +33,7 @@ Everything about every project is in one browsable place, so the user can return
 - [ ] AI assistant can write planning notes in Trilium through this app's MCP tools
 - [ ] Returning to a project shows where it was left off, what was found, what is blocking it, and what it has cost and will cost
 - [ ] Web interface has a clean, fast feel with sidebar navigation in the spirit of Vikunja
-- [ ] MCP tools give an AI assistant full read and write access to categories, projects, tasks and purchases
+- [ ] MCP tools let an AI assistant read, create, update, archive and restore projects, tasks and purchases, and manage categories, but never permanently delete
 - [ ] MCP data is good enough (price, status, priority, what is blocked) for an AI to recommend the next purchase given a budget
 - [ ] Another homelabber can self-host it, with a single user login per install
 
@@ -43,6 +43,8 @@ Everything about every project is in one browsable place, so the user can return
 - Full research trail (rejected candidates, comparison history) on purchases — the user wants just the pick and the requirements at the time
 - Editing Trilium notes in the web interface — read-only rendering is enough; the user edits in Trilium, and only the AI writes note content, through MCP
 - Multiple users, RBAC or similar — wanted eventually, not in the first version
+- Mobile app with feature parity — wanted, but later in the project timeline
+- Permanent deletion by the AI — the user wants to be the only one who deletes
 
 ## Context
 
@@ -62,14 +64,20 @@ Everything about every project is in one browsable place, so the user can return
 
 - **Deployment**: Self-hosted — it runs in the user's homelab, and other homelabbers should be able to host it too
 - **Simplicity**: Keep it simple — the user asked for a simple tracker and found the existing tool too strict
-- **Integration**: MCP is a first-class interface, not an add-on — AI assistants need full read and write access
+- **Integration**: MCP is a first-class interface, not an add-on — AI assistants can read and change everything except permanent deletion
 - **Integration**: Hermes is the primary MCP client — Nous Research's Hermes Agent, whose docs show HTTP MCP servers with a static bearer token, so OAuth is not needed for v1
 - **Integration**: Trilium is the planning-document source — notes must render inside projects; only text and images are needed (no diagrams, math or included notes)
 - **Security**: The Trilium token has full access to the user's notes (no read-only option found) — user accepts storing it; if possible the app limits itself to its own Trilium folder with subfolders per group, enforced by the app rather than the token
 - **Currency**: USD only — one currency is enough
+- **Extensibility**: Keep all rules on the server so a later mobile app with feature parity can reuse them
 - **Extensibility**: Single user first, but avoid choices that make later multi-user access and RBAC a rewrite
 
-No technology stack has been chosen.
+- **Runtime**: Bun, compiled to a single executable — the user wants the runtime bundled; a native-compiled stack such as ASP.NET was the fallback if Bun failed
+- **Database**: PostgreSQL — the user already runs an instance on their network; the compose stack can include one for people who don't
+- **Hosting**: Proxmox LXC is the user's target; a Docker image and compose file serve other homelabbers
+- **Mobile**: The later app is native Android in Kotlin with Jetpack Compose — it shares no code with the web UI, so the server API must be complete and documented
+
+**Stack:** TypeScript on Bun, Hono, PostgreSQL through Kysely and `pg`, Better Auth, the MCP SDK v2, and a React web UI. This replaces the Node and SQLite parts of the research; see the addendum in `research/STACK.md`.
 
 ## Key Decisions
 
@@ -78,7 +86,14 @@ No technology stack has been chosen.
 | Purchases are first-class, separate from tasks | The main gap in Vikunja for this user | — Pending |
 | Store the pick plus requirements at the time | Enables re-research when needs change without a heavy research log | — Pending |
 | AI joins budget and project data over two MCPs | The budgeting app already has an MCP, so no integration is needed | — Pending |
-| Full read and write over MCP, including deletes | User chose this over no-delete and suggest-only options | — Pending |
+| AI can archive but never delete | User first chose full access, then decided "Archive only. I delete." | — Pending |
+| Projects cannot be completed with open tasks or purchases | User's choice; archiving is always allowed | — Pending |
+| Purchase states: Planned, Purchased, Shipped, Received, Cancelled; subscriptions Planned, Active, Cancelled | User's own set | — Pending |
+| Build as vertical MVP slices | Working app first, then features slice by slice | — Pending |
+| PostgreSQL instead of SQLite | User already runs one; easy to include in compose | — Pending |
+| Bun compiled to one executable instead of Node | Bundles the runtime; passed a spike on 2026-12-29 | — Pending |
+| Android app in Kotlin with Jetpack Compose | User's preference | — Pending |
+| Mobile app comes after v1 | User wants feature parity on mobile, later in the timeline | — Pending |
 | Enforce dependencies | User wants proper project states, not advisory markers | — Pending |
 | Blocked is both automatic and manual | Covers unfinished dependencies and outside waits like shipping | — Pending |
 | Trilium notes rendered read-only in the web UI | Gives context in place while Trilium remains the editor | — Pending |
@@ -105,4 +120,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-29 after research questions*
+*Last updated: 2026-12-29 after stack decisions*
