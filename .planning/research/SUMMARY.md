@@ -13,11 +13,19 @@ Decided 2026-12-29. These override the four research files where they differ.
 
 | # | Decision | Effect |
 |---|----------|--------|
-| 1 | The primary MCP client is **Hermes**. Claude and ChatGPT connectors are not v1 drivers | The phase 1 probe must use Hermes. Its connection and auth support is being checked separately and is **not stated here** |
+| 1 | The primary MCP client is **Hermes**: Nous Research's Hermes Agent. Claude and ChatGPT connectors are not v1 drivers | Its docs show HTTP MCP servers with a static `Authorization: Bearer` header, so **v1 needs no OAuth**. From docs, not tested. See [Hermes notes](#hermes-notes) |
 | 2 | Tasks in a dependency-blocked project **can** be completed; only the project's own state is locked | Overrides ARCHITECTURE.md's recommendation and its cycle query. See [the rule](#1-tasks-in-a-dependency-blocked-project-decided) |
-| 3 | Storing a full-access Trilium token is acceptable. If possible, the app limits itself to its own Trilium folder, with a subfolder per group (presumably the app's categories) | The app enforces this limit; the token does not. Whether the app creates folders and notes or only reads them is **open** |
+| 3 | Storing a full-access Trilium token is acceptable. The app keeps to its own Trilium folder with a subfolder per category. On request it creates those folders and a project's planning note. The web UI renders notes read-only; the AI can write planning notes through this app's MCP tools | Overrides the GET-only client in STACK, ARCHITECTURE and PITFALLS. The app enforces the folder limit; the token does not. See [Trilium scope and writes](#9-trilium-scope-and-writes-decided-under-researched) |
 | 4 | Trilium notes contain text and images only | No diagram, math or included-note support needed |
 | 5 | One currency: **USD** | No currency picker, conversion or per-currency subtotals |
+
+### Hermes notes
+
+Reported by the orchestrator from Hermes' official docs, not from the research files, and not tested:
+
+- **A 401 or 403 on the header token makes Hermes park the server.** Return those codes only for real token failures. Report rate limits, blocked transitions and other rule errors in other ways, never as 401 or 403. Better Auth's default API-key limit must not surface as an auth failure.
+- **Token rotation will probably interrupt Hermes.** Test how a parked server is brought back, and document it.
+- **Responses up to 10 MiB are accepted.** That is a transport limit, not a target; keep results small to save the assistant's context.
 
 ## Executive Summary
 
@@ -25,7 +33,7 @@ Homelabby is a small CRUD application with three hard parts: enforced dependenci
 
 The recommended stack is TypeScript on Node 26 with Hono, SQLite, Kysely, Better Auth, the v2 MCP SDK and React. Build a usable tracker first, then dependencies and the full MCP tool set, then Trilium and release hardening. Compute Blocked on read and never store it: store the underlying lifecycle, a separate archive timestamp and a separate manual block reason.
 
-The main risks are losing the durable record (AI deletes or overwrites, bad migrations, bad backups), being too strict again (the reason Vikunja did not fit), misleading cost totals, and script injection from notes. The first schema should therefore include history, recoverable deletion and full money fields. **The research files disagree on several of these points.** The user has settled whether tasks in a dependency-blocked project can be completed (they can). Purchase states, deletion and history still need decisions. See [Disagreements](#disagreements-between-research-files).
+The main risks are losing the durable record (AI deletes or overwrites, bad migrations, bad backups), being too strict again (the reason Vikunja did not fit), misleading cost totals, script injection from notes, and AI writes to Trilium using a full-access token. The first schema should therefore include history, recoverable deletion and full money fields. **The research files disagree on several of these points.** The user has settled whether tasks in a dependency-blocked project can be completed (they can). Purchase states, deletion and history still need decisions. See [Disagreements](#disagreements-between-research-files).
 
 ## Key Findings
 
@@ -61,7 +69,7 @@ Full lists and field tables: [FEATURES.md](FEATURES.md).
 - Dependencies visible from both sides, with no cycles and refusals that name the blockers
 - Sidebar navigation, fast pages, global search, dark mode, phone layout
 - MCP read and write with tokens, filters and partial updates
-- Trilium text notes with images
+- Trilium text notes with images, read-only in the web UI
 - Container deployment, single login, password reset, backup and JSON export
 
 **Should have (differentiators, proposed for v1):**
@@ -69,6 +77,7 @@ Full lists and field tables: [FEATURES.md](FEATURES.md).
 - Enforced dependencies with automatic Blocked
 - Project overview answering: where I left off, what I found, what blocks it, what it costs
 - Update log writable by the user or AI
+- AI-written Trilium planning notes through this app's MCP tools (user decision, not from research)
 - Cross-project purchase list with blocked context, which also serves the AI budget question
 - One-time and recurring costs shown side by side, never merged
 
@@ -78,7 +87,7 @@ Search, export, dark mode, phone layout and the update log are research recommen
 - Ctrl+K menu, favourites, OIDC, due dates, labels, attachments
 - Multi-user and roles, dependency graph view, renewal reminders
 
-**Do not build:** budgeting, rejected-candidate history, Trilium editing (all out of scope), currency conversion, diagram, math or included-note rendering, price scraping, custom fields or workflows, notifications, kanban or gantt.
+**Do not build:** budgeting, rejected-candidate history, Trilium editing in the web UI (all out of scope), currency conversion, diagram, math or included-note rendering, price scraping, custom fields or workflows, notifications, kanban or gantt.
 
 ### Architecture Approach
 
@@ -90,7 +99,7 @@ Adapters authenticate, parse and call one service function taking `(actor, input
 3. **Web API and React UI**: cookie sessions; presentation only
 4. **MCP adapter at `/mcp`**: bearer tokens only, stateless, task-shaped tools
 5. **Overview queries**: project summary, cost totals, cross-project purchase list
-6. **Trilium client and renderer**: server-side GETs, link rewriting, sanitizing, restricted image proxy
+6. **Trilium client and renderer**: server-side reads plus narrowly scoped writes, link rewriting, sanitizing, restricted image proxy
 
 **Agreed state rules:** the shown status is derived; manual and dependency blocks are independent; reopening a dependency re-blocks unfinished dependents but leaves Completed ones alone with a notice; archiving unfinished work does not satisfy a dependency.
 
@@ -103,11 +112,11 @@ All 15, plus checklists: [PITFALLS.md](PITFALLS.md).
 3. **Enforcement that locks the user out**: gate only the agreed transitions, name the blockers and offer a next step. Never block recording facts such as prices or purchases.
 4. **Migration and backup loss**: back up before migrating, test migrations on populated data by comparing row counts, use `VACUUM INTO` or the backup API, and rehearse a restore.
 5. **Wrong money totals**: null is not zero; keep estimate and paid separate; never add one-time and recurring costs together. Compute totals on the server.
-6. **Unsafe note HTML**: allowlist sanitizing, a Content Security Policy, a proxy limited to images in attached notes, and hostile-note fixtures. Because the stored token has full access, the folder limit must be checked on the server for every note and image request.
+6. **Unsafe note HTML**: allowlist sanitizing, a Content Security Policy, a proxy limited to images in attached notes, and hostile-note fixtures. Because the stored token has full access, the folder limit must be checked on the server for every note read, note write and image request.
 
 ## Disagreements Between Research Files
 
-Item 1 is decided. Item 9 is a new user request that the research did not cover.
+Items 1 and 9 are decided. Item 9 goes beyond what the research covered in depth.
 
 ### 1. Tasks in a dependency-blocked project (decided)
 
@@ -165,7 +174,7 @@ FEATURES and PITFALLS list Archived as one of the stored statuses. ARCHITECTURE 
 
 ### 7. Phase order
 
-All files allow Trilium last. ARCHITECTURE puts all MCP work in phase 2, after the rules exist. PITFALLS wants one trivial tool connected from a real client early, and FEATURES says basic tools can come earlier. **Proposed:** a single authenticated probe tool, called from Hermes, in phase 1 and the full tool set in phase 2.
+All files allow Trilium last, but they assumed read-only access. AI note writes now need both the MCP tools and the Trilium client. ARCHITECTURE puts all MCP work in phase 2, after the rules exist. PITFALLS wants one trivial tool connected from a real client early, and FEATURES says basic tools can come earlier. **Proposed:** a single authenticated probe tool, called from Hermes, in phase 1 and the full tool set in phase 2.
 
 ARCHITECTURE's build order also omits global search and JSON export, which FEATURES places in v1.
 
@@ -179,21 +188,32 @@ ARCHITECTURE's build order also omits global search and JSON export, which FEATU
 | First-run setup | STACK: route open while there are no users. ARCHITECTURE, PITFALLS: needs environment credentials or a one-time code | Zero-user check **and** a one-time code |
 | Trilium settings | ARCHITECTURE: environment. FEATURES: settings with test button. PITFALLS: environment or secret file, but modelled as an owned record | Token from environment or secret file, plus a status and test screen |
 | Note cache | ARCHITECTURE: include it. FEATURES: v1.x. PITFALLS: not needed in v1 | Decide in phase 3; clear failure states are required either way |
-| Notes per project | ARCHITECTURE: one column. FEATURES: a list costs little | User decision |
+| Notes per project | ARCHITECTURE: one column. FEATURES: a list costs little | One, matching `PROJECT.md`'s wording, unless the user says otherwise |
 | Note styles | ARCHITECTURE: drop inline styles. STACK, PITFALLS: narrow allowlist | Allow only width and aspect ratio |
 | MCP tool count | FEATURES: about 20. PITFALLS: 12 to 18. ARCHITECTURE: CRUD per entity plus actions | Aim for 18 or fewer, service-prefixed, with separate read and write tools |
 | Read-only tokens | PITFALLS: offer them. FEATURES: not needed yet | Defer; keep a scope field possible |
 
-### 9. Trilium folder scope (new, from the user)
+### 9. Trilium scope and writes (decided, under-researched)
 
-No research file covers this. All assume the user attaches any note and the app only reads. Points for phase 3 planning:
+The user chose create and write access over read-only and create-only. The research files assumed GET calls only, so **the points below are synthesis reasoning to check in phase 3 research, not findings**.
 
-- Store the ID of one root folder note. Allow a note only if it sits under that root, checked on the server for the picker, note content, images and MCP.
-- Confirm how ETAPI exposes a note's ancestors and whether search can be limited to a subtree. Decide what happens to notes placed in several folders, or moved out of scope after being attached.
-- **Read only:** the user creates the folders in Trilium. This matches `PROJECT.md` and the GET-only client the research recommends.
-- **App creates folders or notes:** the client needs write calls, and category renames, moves and deletes need sync rules. `PROJECT.md` would need updating.
+**Scope**
+- Store the root folder's note ID. On the server, check every read, write, search result and image against that root.
+- Confirm how ETAPI exposes ancestors, and whether search can be limited to a subtree.
+- Define behaviour for notes placed in several folders, or moved out of scope later.
 
-Default to read only until the user decides.
+**Write risks**
+
+| Risk | Starting point |
+|------|----------------|
+| AI overwrites the user's edits in Trilium | Require the version the AI last read (`blobId` acts as a content hash) and refuse if it changed. The check and write may not be atomic, so a small gap can remain |
+| A bad rewrite destroys content | Save the previous content before each write; check whether Trilium revisions can be created through ETAPI |
+| A bug or prompt injection reaches other notes | One narrow write path that accepts a project, not an arbitrary note ID. No note deletion |
+| Retries create duplicate folders or notes | Store created IDs and make creation safe to repeat |
+| Rewriting loses images or formatting | Decide between append and replace, and how Markdown becomes Trilium HTML. Test with images |
+| Unsafe HTML is written into Trilium | Sanitize on write as well as on render |
+| Categories are renamed, moved or deleted | Define what happens to the matching subfolder; never delete notes as a side effect |
+| Protected or deleted notes, or Trilium offline | Refuse with a clear tool error; no queued writes |
 
 ## Implications for Roadmap
 
@@ -223,10 +243,11 @@ Three phases fit the coarse granularity setting.
 **Verify:** Run the same rule scenarios through web and MCP and compare results; test 8 to 10 real prompts, including the budget one.
 
 ### Phase 3: Trilium and Release Readiness
-**Rationale:** Nothing depends on Trilium, and it carries the most external risk.
-**Delivers:** Read-only notes inside projects, and an install other homelabbers can follow.
-**Implements:** ETAPI client, app-enforced folder scope, note picker, sanitizer, image proxy, failure states, note tool for MCP; restore procedure, JSON export, reverse-proxy examples, amd64 and arm64 images, install documentation.
-**Avoids:** Pitfalls 6, 11 and 12; completes 7 and 13.
+**Rationale:** No other feature depends on Trilium, and it carries the most external risk. AI note writes need the finished MCP tools and history from earlier phases.
+**Delivers:** Notes rendered read-only inside projects, app-created folders and planning notes, AI note writing over MCP, and an install other homelabbers can follow.
+**Implements:** ETAPI client, app-enforced folder scope, note picker, sanitizer, image proxy, failure states; then folder and note creation and the MCP note read and write tools; restore procedure, JSON export, reverse-proxy examples, amd64 and arm64 images, install documentation.
+**Avoids:** Pitfalls 4 and 10 for note writes, 6, 11 and 12; completes 7 and 13.
+**Watch:** Finish and verify scoped reading before adding writes. If the phase is too large, split release readiness into a phase 4.
 
 ### Requirement Coverage
 
@@ -239,21 +260,21 @@ Three phases fit the coarse granularity setting.
 | Returning to a project shows where things stand | 1; blockers from dependencies in 2 |
 | Vikunja-like web interface | 1 |
 | Full MCP access; budget recommendation data | 2; data captured in 1 |
-| Trilium note, read-only | 3 |
+| Trilium note, read-only; own folder and planning-note creation; AI note writing over MCP | 3 |
 | Self-hostable with a single login | 1; documented and hardened for others in 3 |
 
 ### Phase Ordering Rationale
 
-- Order follows dependencies: schema, services, UI, dependency rules, MCP tools. Trilium is a side branch.
+- Order follows dependencies: schema, services, UI, dependency rules, MCP tools. Trilium reading is a side branch; Trilium writing comes after both the MCP tools and the reading work.
 - History, ownership, money fields, trash and the lifecycle/blocked split are cheap in the first schema and expensive once real data exists.
 - The early MCP probe exposes client and network problems before the tools are written.
-- Phase 2 can be split into dependencies and MCP for a four-phase roadmap. Phases 2 and 3 can swap without rework.
+- Phase 2 can be split into dependencies and MCP for a four-phase roadmap. Phases 2 and 3 no longer swap cleanly, because AI note writes need the MCP tools. Only Trilium reading could move earlier.
 
 ### Research Flags
 
 Phases likely needing deeper research during planning:
-- **Phase 2:** Use the separate findings on Hermes' connection and auth support; they may also affect the phase 1 probe. Another spec revision is reported for 30 March 2027 (single source). Dependencies need a written rule table, not more research.
-- **Phase 3:** Check folder scoping through ETAPI, and test against the user's actual Trilium version and notes. No live server was used.
+- **Phase 2:** Test Hermes' real behaviour, especially parking after a 401 or 403. Another spec revision is reported for 30 March 2027 (single source). Dependencies need a written rule table, not more research.
+- **Phase 3 (highest priority):** Research ETAPI writes, folder scoping, conflict handling and recovery (item 9). Test against the user's actual Trilium version and notes. No live server was used.
 
 Phases with standard patterns (skip research-phase):
 - **Phase 1:** Conventional CRUD, and the riskiest backend pieces were spiked. Settle the schema decisions first and check the untested shadcn setup.
@@ -267,7 +288,7 @@ Phases with standard patterns (skip research-phase):
 3. Are the proposed purchase states right (Needed, Picked, Ordered, Received, Cancelled; Active for subscriptions)?
 4. Should prices be one all-in amount, or list shipping and tax separately? Are monthly and yearly billing enough?
 5. Can a project be completed with open tasks or purchases? *FEATURES and PITFALLS recommend yes with a warning; ARCHITECTURE agrees for tasks.*
-6. One Trilium note per project, or several? Answering now avoids a possible schema change.
+6. Is one Trilium note per project enough? *Assumed yes from `PROJECT.md`'s wording. Several would change the schema.*
 
 **Before phase 2**
 
@@ -277,8 +298,8 @@ Phases with standard patterns (skip research-phase):
 
 **Before phase 3**
 
-10. Should the app create its Trilium folders and notes, or only read from them? `PROJECT.md` currently says read-only rendering.
-11. Are the Trilium subfolders meant to match the app's categories?
+10. Can a project also show an existing note from outside the app's folder, or must it be moved in first? *Recommended: must be inside, which keeps one simple rule.*
+11. Should AI writes replace a whole planning note or only append to it? *Recommended: allow both, with replace refused if the note changed since it was read.*
 12. Which Trilium version do you run?
 
 ## Confidence Assessment
@@ -296,12 +317,12 @@ Phases with standard patterns (skip research-phase):
 
 **Passed in throwaway spikes (STACK):** Better Auth tables, sign-up, username sign-in and API key; bearer-protected MCP call from a v2 SDK client; a raw 2025-era handshake; 401 without a token; the safe migration order; sanitizing sample HTML; a type-checked React build; the backend in a Node 26 container on amd64. The Drizzle data loss was reproduced on 0.45.4 and 1.0.0-rc.6.
 
-**Not tested by anyone:** a live Trilium server, any real AI client (including Hermes), shadcn components, arm64, the MCP OAuth flow, and production image size (the unoptimized spike image was 505 MB). The domain model, cycle query and state rules are designs, not running code.
+**Not tested by anyone:** a live Trilium server, any real AI client (including Hermes), shadcn components, arm64, the MCP OAuth flow (not needed for v1), Trilium writes, and production image size (the unoptimized spike image was 505 MB). The domain model, cycle query and state rules are designs, not running code.
 
 ### Gaps to Address
 
-- **Hermes:** no research file covers it. Its connection and auth support is being checked separately; confirm the bearer-token plan against those findings before building the probe.
-- **Trilium folder scope:** not researched or tested. See disagreement 9.
+- **Hermes:** static bearer-token support comes from its docs only. Prove it with the phase 1 probe.
+- **Trilium writes and folder scope:** not covered in depth by any research file, and not tested. See item 9.
 - **Trilium formats:** check text, links and images against real notes at the start of phase 3.
 - **Trash and dependencies:** no file fully defines how trashed items affect dependents, or restore after links change. Write this into the phase 2 rule table.
 - **Search design:** listed as v1 by FEATURES but not designed by ARCHITECTURE. Decide the approach in phase 1 planning.
@@ -310,7 +331,7 @@ Phases with standard patterns (skip research-phase):
 
 ## Sources
 
-Aggregated from the four research files, which hold the complete lists. This synthesis did no new research. Decisions 1 to 5 come from the user.
+Aggregated from the four research files, which hold the complete lists. This synthesis did no new research. Decisions 1 to 5 come from the user; Hermes details were supplied by the orchestrator from Hermes' official docs.
 
 ### Primary (HIGH confidence)
 - Local spikes, npm registry, Docker Hub and GitHub releases, 2026-12-29: versions, compatibility, migration behaviour
