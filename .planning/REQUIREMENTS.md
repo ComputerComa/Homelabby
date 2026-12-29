@@ -91,6 +91,10 @@ An open purchase is a one-time purchase that is not Received or Cancelled, or a 
 - [ ] **UI-03**: User can search across projects, tasks, purchases and updates
 - [ ] **UI-04**: User can switch between light and dark themes
 
+### API
+
+- [ ] **API-01**: Everything the web interface can do is available through a documented API that another client, such as the later Android app, can sign in to and use
+
 ### Hosting
 
 - [ ] **HOST-01**: User can run the app as a single executable in a Proxmox LXC, or as a container, connected to a PostgreSQL database they choose
@@ -144,12 +148,69 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| ACC-01 | Phase 1 | Pending |
+| ACC-02 | Phase 1 | Pending |
+| ACC-03 | Phase 1 | Pending |
+| CAT-01 | Phase 1 | Pending |
+| CAT-02 | Phase 1 | Pending |
+| PROJ-01 | Phase 1 | Pending |
+| PROJ-02 | Phase 1 | Pending |
+| PROJ-03 | Phase 1 | Pending |
+| PROJ-04 | Phase 1 | Pending |
+| PROJ-05 | Phase 1 | Pending |
+| PROJ-06 | Phase 1 | Pending |
+| PROJ-07 | Phase 1 | Pending |
+| PROJ-08 | Phase 1 | Pending |
+| TASK-01 | Phase 1 | Pending |
+| TASK-02 | Phase 1 | Pending |
+| TASK-03 | Phase 1 | Pending |
+| PURCH-01 | Phase 1 | Pending |
+| PURCH-02 | Phase 1 | Pending |
+| PURCH-03 | Phase 1 | Pending |
+| PURCH-04 | Phase 1 | Pending |
+| PURCH-05 | Phase 1 | Pending |
+| PURCH-06 | Phase 1 | Pending |
+| PURCH-07 | Phase 1 | Pending |
+| PURCH-08 | Phase 1 | Pending |
+| DATA-01 | Phase 1 | Pending |
+| DATA-02 | Phase 1 | Pending |
+| DEP-01 | Phase 2 | Pending |
+| DEP-02 | Phase 2 | Pending |
+| DEP-03 | Phase 2 | Pending |
+| DEP-04 | Phase 2 | Pending |
+| DEP-05 | Phase 2 | Pending |
+| DEP-06 | Phase 2 | Pending |
+| DEP-07 | Phase 2 | Pending |
+| DEP-08 | Phase 2 | Pending |
+| TRIL-01 | Phase 4 | Pending |
+| TRIL-02 | Phase 4 | Pending |
+| TRIL-03 | Phase 4 | Pending |
+| TRIL-04 | Phase 4 | Pending |
+| TRIL-05 | Phase 4 | Pending |
+| MCP-01 | Phase 3 | Pending |
+| MCP-02 | Phase 3 | Pending |
+| MCP-03 | Phase 3 | Pending |
+| MCP-04 | Phase 3 | Pending |
+| MCP-05 | Phase 3 | Pending |
+| MCP-06 | Phase 3 | Pending |
+| MCP-07 | Phase 3 | Pending |
+| MCP-08 | Phase 4 | Pending |
+| MCP-09 | Phase 4 | Pending |
+| UI-01 | Phase 1 | Pending |
+| UI-02 | Phase 2 | Pending |
+| UI-03 | Phase 2 | Pending |
+| UI-04 | Phase 1 | Pending |
+| API-01 | Phase 1 | Pending |
+| HOST-01 | Phase 1 | Pending |
+| HOST-02 | Phase 1 | Pending |
+| HOST-03 | Phase 4 | Pending |
+| HOST-04 | Phase 1 | Pending |
 
 **Coverage:**
-- v1 requirements: 56 total
-- Mapped to phases: 0
-- Unmapped: 56 ⚠️
+- v1 requirements: 57 total
+- Mapped to phases: 57
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-12-29*
-*Last updated: 2026-12-29 after initial definition*
+*Last updated: 2026-12-29 after roadmap creation*

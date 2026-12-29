@@ -35,6 +35,7 @@ Everything about every project is in one browsable place, so the user can return
 - [ ] Web interface has a clean, fast feel with sidebar navigation in the spirit of Vikunja
 - [ ] MCP tools let an AI assistant read, create, update, archive and restore projects, tasks and purchases, and manage categories, but never permanently delete
 - [ ] MCP data is good enough (price, status, priority, what is blocked) for an AI to recommend the next purchase given a budget
+- [ ] Everything the web interface can do is available through a documented API, ready for the later Android app
 - [ ] Another homelabber can self-host it, with a single user login per install
 
 ### Out of Scope
@@ -77,7 +78,7 @@ Everything about every project is in one browsable place, so the user can return
 - **Hosting**: Proxmox LXC is the user's target; a Docker image and compose file serve other homelabbers
 - **Mobile**: The later app is native Android in Kotlin with Jetpack Compose — it shares no code with the web UI, so the server API must be complete and documented
 
-**Stack:** TypeScript on Bun, Hono, PostgreSQL through Kysely and `pg`, Better Auth, the MCP SDK v2, and a React web UI. This replaces the Node and SQLite parts of the research; see the addendum in `research/STACK.md`.
+**Stack:** TypeScript on Bun, Hono, PostgreSQL through Kysely and `pg`, Better Auth, the MCP SDK v2, and a React web UI. Details and rules are in `research/STACK.md`, which overrides Node and SQLite mentions in the other research files.
 
 ## Key Decisions
 
